@@ -1,20 +1,33 @@
-import { useState } from "react";
+import { Cell } from "@/components/Cell";
+import { Status } from "@/components/Status";
+import { TitleGame } from "@/components/TitleGame";
+import { useGame } from "@/context/GameContext";
 import { BoardState, Player } from "@/types";
 import { checkWinner } from "@/utils";
-import { TitleGame } from "@/components/TitleGame";
-import { Status } from "@/components/Status";
-import { Cell } from "@/components/Cell";
-import { View, StyleSheet, TouchableOpacity, Text } from "react-native";
+import { useEffect, useRef, useState } from "react";
+import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-
-export default function HomePage() {
+export default function GameScreen() {
   const [cells, setCells] = useState<BoardState>(Array(9).fill(null));
   const [currentPlayer, setCurrentPlayer] = useState<Player>("X");
+
+  const { recordGameResult } = useGame();
+  const gameRecordedRef = useRef(false);
 
   const winnerResult = checkWinner(cells);
   const winner = winnerResult ? winnerResult.winner : null;
   const winnerCombination = winnerResult ? winnerResult.combination : [];
   const isDraw = !winner && cells.every((cell) => cell != null);
+
+  useEffect(() => {
+    if (winner && !gameRecordedRef.current) {
+      recordGameResult(winner);
+      gameRecordedRef.current = true;
+    } else if (isDraw && !gameRecordedRef.current) {
+      recordGameResult("DRAW");
+      gameRecordedRef.current = true;
+    }
+  }, [winner, isDraw]);
 
   const handleCellClick = (index: number): void => {
     if (cells[index] || winner || isDraw) {
@@ -29,6 +42,7 @@ export default function HomePage() {
 
   const handleReset = () => {
     setCells(Array(9).fill(null));
+    gameRecordedRef.current = false;
     if (winner) {
       setCurrentPlayer(winner === "X" ? "O" : "X");
     }
