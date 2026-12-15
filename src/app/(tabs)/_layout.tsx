@@ -1,25 +1,27 @@
 import { Tabs } from "expo-router";
 import Entypo from "@expo/vector-icons/Entypo";
 import Ionicons from "@expo/vector-icons/Ionicons";
+import { useTheme } from "@/context/ThemeContext";
 
 export default function TabsLayout() {
+  const { colors } = useTheme();
   return (
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: "#007bff", // Колір активної вкладки (синій)
-        tabBarInactiveTintColor: "#8e8e93", // Колір неактивної вкладки (сірий)
+        tabBarActiveTintColor: colors.primary,
+        tabBarInactiveTintColor: colors.textMuted,
         tabBarStyle: {
-          backgroundColor: "#ffffff",
-          height: 80,
+          backgroundColor: colors.surface,
+          height: 68,
           paddingTop: 8,
           paddingBottom: 10,
           borderTopWidth: 1,
-          borderTopColor: "#e0e0e0",
+          borderTopColor: colors.border,
           elevation: 8,
-          shadowColor: "#000",
+          shadowColor: colors.cardShadow,
           shadowOffset: { width: 0, height: -2 },
-          shadowOpacity: 0.06,
+          shadowOpacity: 0.1,
           shadowRadius: 4,
         },
         tabBarLabelStyle: {

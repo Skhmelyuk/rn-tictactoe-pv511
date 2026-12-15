@@ -1,3 +1,4 @@
+import { ThemeColors, useTheme } from "@/context/ThemeContext";
 import type { CellValue, Player } from "../types";
 import { View, Text, StyleSheet } from "react-native";
 interface StatusProps {
@@ -7,6 +8,9 @@ interface StatusProps {
 }
 
 export function Status({ player, winner, isDraw }: StatusProps) {
+  const { colors } = useTheme();
+  const styles = createStyles(colors);
+
   if (winner) {
     return (
       <View style={styles.turn}>
@@ -41,32 +45,32 @@ export function Status({ player, winner, isDraw }: StatusProps) {
   );
 }
 
-const styles = StyleSheet.create({
-  turn: {
-    marginBottom: 20,
-    fontSize: 20,
-    color: "#34495e",
-    paddingVertical: 10,
-    paddingHorizontal: 20,
-    backgroundColor: "#fff",
-    borderRadius: 30,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 15,
-    elevation: 3,
-    fontWeight: "500",
-  },
-  xMark: {
-    color: "#e74c3c",
-    fontWeight: "500",
-  },
-  oMark: {
-    color: "#3498db",
-    fontWeight: "500",
-  },
-  turnText: {
-    fontSize: 20,
-    fontWeight: "500",
-  },
-});
+const createStyles = (colors: ThemeColors) =>
+  StyleSheet.create({
+    turn: {
+      marginBottom: 20,
+      paddingVertical: 10,
+      paddingHorizontal: 20,
+      backgroundColor: colors.surface,
+      borderRadius: 30,
+      shadowColor: colors.cardShadow,
+      shadowOffset: { width: 0, height: 2 },
+      shadowOpacity: 0.1,
+      shadowRadius: 15,
+      elevation: 3,
+      alignSelf: "center",
+    },
+    turnText: {
+      fontSize: 18,
+      fontWeight: "500",
+      color: colors.text,
+    },
+    xMark: {
+      color: colors.xMark,
+      fontWeight: "bold",
+    },
+    oMark: {
+      color: colors.oMark,
+      fontWeight: "bold",
+    },
+  });
