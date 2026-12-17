@@ -15,7 +15,7 @@ export default function GameScreen() {
   const [cells, setCells] = useState<BoardState>(Array(9).fill(null));
   const [currentPlayer, setCurrentPlayer] = useState<Player>("X");
 
-  const recordGameResult = useMutation(api.stats.recordGameResult);
+  const recordGame = useMutation(api.games.recordGame);
 
   const { colors } = useTheme();
   const styles = createStyles(colors);
@@ -29,13 +29,20 @@ export default function GameScreen() {
 
   useEffect(() => {
     if (winner && !gameRecordedRef.current) {
-      recordGameResult({ result: winner });
+      recordGame({
+        winner,
+        board: cells,
+        winningCombination: winnerCombination,
+      });
       gameRecordedRef.current = true;
     } else if (isDraw && !gameRecordedRef.current) {
-      recordGameResult({ result: "DRAW" });
+      recordGame({
+        winner: "DRAW",
+        board: cells,
+      });
       gameRecordedRef.current = true;
     }
-  }, [winner, isDraw]);
+  }, [winner, isDraw, cells, winnerCombination, recordGame]);
 
   const handleCellClick = (index: number): void => {
     if (cells[index] || winner || isDraw) {

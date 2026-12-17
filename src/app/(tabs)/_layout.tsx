@@ -1,6 +1,7 @@
 import { Tabs } from "expo-router";
 import Entypo from "@expo/vector-icons/Entypo";
 import Ionicons from "@expo/vector-icons/Ionicons";
+import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { useTheme } from "@/context/ThemeContext";
 
 export default function TabsLayout() {
@@ -54,6 +55,15 @@ export default function TabsLayout() {
               size={size}
               color={color as "string"}
             />
+          ),
+        }}
+      />
+      <Tabs.Screen
+        name="history"
+        options={{
+          title: "Історія",
+          tabBarIcon: ({ color, size }) => (
+            <MaterialIcons name="history" size={size} color={color as string} />
           ),
         }}
       />
