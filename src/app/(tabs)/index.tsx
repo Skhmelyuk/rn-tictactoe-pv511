@@ -4,9 +4,18 @@ import { TitleGame } from "@/components/TitleGame";
 import { ThemeColors, useTheme } from "@/context/ThemeContext";
 import { BoardState, Player } from "@/types";
 import { checkWinner } from "@/utils";
+import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { useMutation } from "convex/react";
 import { useEffect, useRef, useState } from "react";
-import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import Animated, {
+  Easing,
+  interpolate,
+  useAnimatedStyle,
+  useSharedValue,
+  withSpring,
+  withTiming,
+} from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { api } from "../../../convex/_generated/api";
@@ -21,6 +30,9 @@ export default function GameScreen() {
   const styles = createStyles(colors);
 
   const gameRecordedRef = useRef(false);
+
+  const buttonScale = useSharedValue(1);
+  const iconRotation = useSharedValue(0);
 
   const winnerResult = checkWinner(cells);
   const winner = winnerResult ? winnerResult.winner : null;
@@ -56,12 +68,37 @@ export default function GameScreen() {
   };
 
   const handleReset = () => {
+    iconRotation.value = 0;
+    iconRotation.value = withTiming(1, {
+      duration: 450,
+      easing: Easing.out(Easing.cubic),
+    });
+
     setCells(Array(9).fill(null));
     gameRecordedRef.current = false;
     if (winner) {
       setCurrentPlayer(winner === "X" ? "O" : "X");
     }
   };
+
+  const handleResetPressIn = () => {
+    buttonScale.value = withSpring(0.93, { damping: 12, stiffness: 250 });
+  };
+
+  const handleResetPressOut = () => {
+    buttonScale.value = withSpring(1, { damping: 10, stiffness: 180 });
+  };
+
+  const animatedButtonStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: buttonScale.value }],
+  }));
+
+  const animatedIconStyle = useAnimatedStyle(() => {
+    const degrees = interpolate(iconRotation.value, [0, 1], [0, -360]);
+    return {
+      transform: [{ rotate: `${degrees}deg` }],
+    };
+  });
 
   return (
     <SafeAreaView style={styles.container}>
@@ -78,9 +115,18 @@ export default function GameScreen() {
             />
           ))}
         </View>
-        <TouchableOpacity style={styles.resetButton} onPress={handleReset}>
-          <Text style={styles.resetText}>Скинути гру</Text>
-        </TouchableOpacity>
+        <Pressable
+          onPress={handleReset}
+          onPressIn={handleResetPressIn}
+          onPressOut={handleResetPressOut}
+        >
+          <Animated.View style={[styles.resetButton, animatedButtonStyle]}>
+            <Animated.View style={animatedIconStyle}>
+              <MaterialIcons name="replay" size={20} color="#FFFFFF" />
+            </Animated.View>
+            <Text style={styles.resetText}>Скинути гру</Text>
+          </Animated.View>
+        </Pressable>
       </View>
     </SafeAreaView>
   );
@@ -112,6 +158,10 @@ const createStyles = (colors: ThemeColors) =>
       paddingHorizontal: 24,
       backgroundColor: colors.primary,
       borderRadius: 8,
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "center",
+      gap: 8,
       shadowColor: colors.cardShadow,
       shadowOffset: { width: 0, height: 2 },
       shadowOpacity: 0.1,

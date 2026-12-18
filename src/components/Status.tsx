@@ -1,6 +1,13 @@
+import { useEffect } from "react";
+import { StyleSheet, Text } from "react-native";
+import Animated, {
+  Easing,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+} from "react-native-reanimated";
 import { ThemeColors, useTheme } from "@/context/ThemeContext";
 import type { CellValue, Player } from "../types";
-import { View, Text, StyleSheet } from "react-native";
 interface StatusProps {
   player: Player;
   winner: CellValue;
@@ -11,9 +18,31 @@ export function Status({ player, winner, isDraw }: StatusProps) {
   const { colors } = useTheme();
   const styles = createStyles(colors);
 
-  if (winner) {
-    return (
-      <View style={styles.turn}>
+  const opacity = useSharedValue(0);
+  const translateY = useSharedValue(12);
+
+  useEffect(() => {
+    opacity.value = 0;
+    translateY.value = 12;
+
+    opacity.value = withTiming(1, {
+      duration: 280,
+      easing: Easing.out(Easing.cubic),
+    });
+    translateY.value = withTiming(0, {
+      duration: 280,
+      easing: Easing.out(Easing.cubic),
+    });
+  }, [player, winner, isDraw, opacity, translateY]);
+
+  const animatedStyle = useAnimatedStyle(() => ({
+    opacity: opacity.value,
+    transform: [{ translateY: translateY.value }],
+  }));
+
+  return (
+    <Animated.View style={[styles.turn, animatedStyle]}>
+      {winner ? (
         <Text style={styles.turnText}>
           Гравець{" "}
           <Text style={winner === "X" ? styles.xMark : styles.oMark}>
@@ -21,27 +50,17 @@ export function Status({ player, winner, isDraw }: StatusProps) {
           </Text>{" "}
           переміг!
         </Text>
-      </View>
-    );
-  }
-
-  if (isDraw) {
-    return (
-      <View style={styles.turn}>
-        <Text>Нічия!</Text>
-      </View>
-    );
-  }
-
-  return (
-    <View style={styles.turn}>
-      <Text style={styles.turnText}>
-        Хід гравця{" "}
-        <Text style={player === "X" ? styles.xMark : styles.oMark}>
-          {player}
+      ) : isDraw ? (
+        <Text style={styles.turnText}>Нічия!</Text>
+      ) : (
+        <Text style={styles.turnText}>
+          Хід гравця{" "}
+          <Text style={player === "X" ? styles.xMark : styles.oMark}>
+            {player}
+          </Text>
         </Text>
-      </Text>
-    </View>
+      )}
+    </Animated.View>
   );
 }
 
