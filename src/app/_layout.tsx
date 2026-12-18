@@ -3,6 +3,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
 import { ThemeProvider, useTheme } from "@/context/ThemeContext";
 import { ConvexProvider, ConvexReactClient } from "convex/react";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
 
 const convex = new ConvexReactClient(process.env.EXPO_PUBLIC_CONVEX_URL!, {
   unsavedChangesWarning: false,
@@ -28,12 +29,14 @@ function RootNavigation() {
 
 export default function RootLayout() {
   return (
-    <SafeAreaProvider>
-      <ConvexProvider client={convex}>
-        <ThemeProvider>
-          <RootNavigation />
-        </ThemeProvider>
-      </ConvexProvider>
-    </SafeAreaProvider>
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <SafeAreaProvider>
+        <ConvexProvider client={convex}>
+          <ThemeProvider>
+            <RootNavigation />
+          </ThemeProvider>
+        </ConvexProvider>
+      </SafeAreaProvider>
+    </GestureHandlerRootView>
   );
 }

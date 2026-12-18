@@ -1,18 +1,11 @@
-import {
-  StyleSheet,
-  Text,
-  View,
-  TouchableOpacity,
-  ScrollView,
-  Alert,
-  Switch,
-} from "react-native";
+import { StyleSheet, Text, View, ScrollView, Switch } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 
 import { ThemeColors, useTheme } from "@/context/ThemeContext";
 import { useMutation, useQuery } from "convex/react";
 import { api } from "../../../convex/_generated/api";
+import { HoldToResetButton } from "@/components/HoldToResetButton";
 
 export default function StatisticsScreen() {
   const stats = useQuery(api.stats.getStats) || {
@@ -28,21 +21,7 @@ export default function StatisticsScreen() {
   const styles = createStyles(colors);
 
   const handleResetStats = () => {
-    Alert.alert(
-      "Очищення статистики!!!",
-      "Ви впевнення що хочити видалити статистику?",
-      [
-        {
-          text: "Скасувати",
-          style: "cancel",
-        },
-        {
-          text: "Очистити",
-          style: "destructive",
-          onPress: () => resetStats(),
-        },
-      ],
-    );
+    resetStats();
   };
 
   return (
@@ -100,14 +79,7 @@ export default function StatisticsScreen() {
           </View>
         </View>
 
-        <TouchableOpacity
-          style={styles.resetButton}
-          onPress={handleResetStats}
-          activeOpacity={0.8}
-        >
-          <MaterialIcons name="delete-outline" size={20} color="#ffffff" />
-          <Text style={styles.resetText}>Очистити статистику</Text>
-        </TouchableOpacity>
+        <HoldToResetButton onConfirmReset={handleResetStats} />
       </ScrollView>
     </SafeAreaView>
   );

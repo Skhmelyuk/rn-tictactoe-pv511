@@ -1,6 +1,5 @@
 import { Cell } from "@/components/Cell";
-import { Status } from "@/components/Status";
-import { TitleGame } from "@/components/TitleGame";
+import { DraggableStatus } from "@/components/DraggableStatus";
 import { ThemeColors, useTheme } from "@/context/ThemeContext";
 import { BoardState, Player } from "@/types";
 import { checkWinner } from "@/utils";
@@ -19,6 +18,7 @@ import Animated, {
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { api } from "../../../convex/_generated/api";
+import { DoubleTapTitleGame } from "@/components/DoubleTapTitleGame";
 
 export default function GameScreen() {
   const [cells, setCells] = useState<BoardState>(Array(9).fill(null));
@@ -103,8 +103,12 @@ export default function GameScreen() {
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.game}>
-        <TitleGame title="Гра хрестики нулики" />
-        <Status player={currentPlayer} winner={winner} isDraw={isDraw} />
+        <DoubleTapTitleGame title="Гра хрестики нулики" />
+        <DraggableStatus
+          player={currentPlayer}
+          winner={winner}
+          isDraw={isDraw}
+        />
         <View style={styles.board}>
           {cells.map((cell, index) => (
             <Cell

@@ -1,23 +1,34 @@
-import { MiniBoard } from "@/components/MiniBoard";
+import { InteractiveBoardPreview } from "@/components/InteractiveBoardPreview";
+import { PinchableMiniBoard } from "@/components/PinchableMiniBoard";
+import { SwipeableHistoryCard } from "@/components/SwipeableHistoryCard";
 import { useTheme, ThemeColors } from "@/context/ThemeContext";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { useMutation, useQuery } from "convex/react";
+import { useState } from "react";
 import {
   ActivityIndicator,
   Alert,
   FlatList,
+  Modal,
+  Pressable,
   StyleSheet,
   Text,
   TouchableOpacity,
   View,
 } from "react-native";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { api } from "../../../convex/_generated/api";
-import { Id } from "../../../convex/_generated/dataModel";
+import { Doc, Id } from "../../../convex/_generated/dataModel";
 
 export default function HistoryScreen() {
   const { colors } = useTheme();
   const styles = createStyles(colors);
+
+  const [selectedGame, setSelectedGame] = useState<Doc<"games"> | null>(null);
+  const [previewMode, setPreviewMode] = useState<"pinch" | "simultaneous">(
+    "pinch",
+  );
 
   // Реактивний запит списку ігор
   const games = useQuery(api.games.getRecentGames);
@@ -39,14 +50,7 @@ export default function HistoryScreen() {
   };
 
   const handleDeleteItem = (id: Id<"games">) => {
-    Alert.alert("Видалити гру:", "Ви впевнені, що хочете видалити цей запис?", [
-      { text: "Скасувати", style: "cancel" },
-      {
-        text: "Видалити",
-        style: "destructive",
-        onPress: () => deleteGameMutation({ id }),
-      },
-    ]);
+    deleteGameMutation({ id });
   };
 
   const handleClearAll = () => {
@@ -100,9 +104,7 @@ export default function HistoryScreen() {
             size={64}
             color={colors.textMuted}
           />
-          <Text style={styles.emptyTitle}>
-            Історія порожня
-          </Text>
+          <Text style={styles.emptyTitle}>Історія порожня</Text>
           <Text style={styles.emptySubtitle}>
             Зіграйте свою першу партію, щоб зберегти її тут!
           </Text>
@@ -114,69 +116,102 @@ export default function HistoryScreen() {
           keyExtractor={(item) => item._id}
           contentContainerStyle={styles.listContent}
           showsVerticalScrollIndicator={false}
-          renderItem={({ item }) => {
-            const isWinnerX = item.winner === "X";
-            const isWinnerO = item.winner === "O";
-            const isDraw = item.winner === "DRAW";
-
-            return (
-              <View style={styles.card}>
-                {/* Ліва колонка: Значок результату та інфо */}
-                <View style={styles.cardLeft}>
-                  <View
-                    style={[
-                      styles.resultBadge,
-                      isDraw && styles.resultBadgeDraw,
-                      isWinnerX && styles.resultBadgeX,
-                      isWinnerO && styles.resultBadgeO,
-                    ]}
-                  >
-                    <Text
-                      style={[
-                        styles.badgeText,
-                        isDraw && styles.badgeTextDraw,
-                        isWinnerX && styles.badgeTextX,
-                        isWinnerO && styles.badgeTextO,
-                      ]}
-                    >
-                      {isDraw ? "=" : item.winner}
-                    </Text>
-                  </View>
-
-                  <View style={styles.cardInfo}>
-                    <Text style={styles.resultTitle}>
-                      {isDraw ? "Нічия" : `Перемога ${item.winner}`}
-                    </Text>
-                    <Text style={styles.resultTime}>
-                      {formatTime(item.createdAt)}
-                    </Text>
-                  </View>
-                </View>
-
-                {/* Права колонка: Міні-дошка та кнопка видалення */}
-                <View style={styles.cardRight}>
-                  <MiniBoard
-                    board={item.board}
-                    winningCombination={item.winningCombination}
-                  />
-
-                  <TouchableOpacity
-                    style={styles.deleteItemBtn}
-                    onPress={() => handleDeleteItem(item._id)}
-                    hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-                  >
-                    <MaterialIcons
-                      name="close"
-                      size={18}
-                      color={colors.textMuted}
-                    />
-                  </TouchableOpacity>
-                </View>
-              </View>
-            );
-          }}
+          renderItem={({ item }) => (
+            <SwipeableHistoryCard
+              board={item.board}
+              timeLabel={formatTime(item.createdAt)}
+              winner={item.winner}
+              winningCombination={item.winningCombination}
+              onDelete={() => handleDeleteItem(item._id)}
+              onPreview={() => {
+                setPreviewMode("pinch");
+                setSelectedGame(item);
+              }}
+            />
+          )}
         />
       )}
+
+      {/* Повноекранний перегляд дошки партії (Приклади 4 і 6) */}
+      <Modal
+        visible={!!selectedGame}
+        animationType="fade"
+        onRequestClose={() => setSelectedGame(null)}
+      >
+        <GestureHandlerRootView style={styles.modalRoot}>
+          <SafeAreaView style={styles.modalContainer}>
+            <View style={styles.modalHeader}>
+              <View>
+                <Text style={styles.modalTitle}>
+                  {selectedGame?.winner === "DRAW"
+                    ? "Нічия"
+                    : `Перемога ${selectedGame?.winner ?? ""}`}
+                </Text>
+                {selectedGame && (
+                  <Text style={styles.modalSubtitle}>
+                    {formatTime(selectedGame.createdAt)}
+                  </Text>
+                )}
+              </View>
+              <Pressable
+                style={styles.closeBtn}
+                onPress={() => setSelectedGame(null)}
+                hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+              >
+                <MaterialIcons name="close" size={24} color={colors.text} />
+              </Pressable>
+            </View>
+
+            <View style={styles.modeSwitch}>
+              <Pressable
+                style={[
+                  styles.modeBtn,
+                  previewMode === "pinch" && styles.modeBtnActive,
+                ]}
+                onPress={() => setPreviewMode("pinch")}
+              >
+                <Text
+                  style={[
+                    styles.modeBtnText,
+                    previewMode === "pinch" && styles.modeBtnTextActive,
+                  ]}
+                >
+                  Pinch
+                </Text>
+              </Pressable>
+              <Pressable
+                style={[
+                  styles.modeBtn,
+                  previewMode === "simultaneous" && styles.modeBtnActive,
+                ]}
+                onPress={() => setPreviewMode("simultaneous")}
+              >
+                <Text
+                  style={[
+                    styles.modeBtnText,
+                    previewMode === "simultaneous" && styles.modeBtnTextActive,
+                  ]}
+                >
+                  Pinch + Pan
+                </Text>
+              </Pressable>
+            </View>
+
+            {selectedGame &&
+              (previewMode === "pinch" ? (
+                <PinchableMiniBoard
+                  board={selectedGame.board}
+                  winningCombination={selectedGame.winningCombination}
+                />
+              ) : (
+                <InteractiveBoardPreview
+                  board={selectedGame.board}
+                  winningCombination={selectedGame.winningCombination}
+                />
+              ))}
+          </SafeAreaView>
+        </GestureHandlerRootView>
+      </Modal>
     </SafeAreaView>
   );
 }
@@ -311,5 +346,68 @@ const createStyles = (colors: ThemeColors) =>
       textAlign: "center",
       fontWeight: "500",
       color: colors.textMuted,
+    },
+    modalRoot: {
+      flex: 1,
+    },
+    modalContainer: {
+      flex: 1,
+      backgroundColor: colors.bg,
+    },
+    modalHeader: {
+      flexDirection: "row",
+      justifyContent: "space-between",
+      alignItems: "center",
+      paddingHorizontal: 20,
+      paddingTop: 12,
+      paddingBottom: 12,
+    },
+    modalTitle: {
+      fontSize: 22,
+      fontWeight: "800",
+      color: colors.text,
+    },
+    modalSubtitle: {
+      fontSize: 13,
+      color: colors.textMuted,
+      marginTop: 2,
+    },
+    closeBtn: {
+      width: 40,
+      height: 40,
+      borderRadius: 20,
+      alignItems: "center",
+      justifyContent: "center",
+      backgroundColor: colors.surface,
+      borderWidth: 1,
+      borderColor: colors.border,
+    },
+    modeSwitch: {
+      flexDirection: "row",
+      gap: 8,
+      marginHorizontal: 20,
+      marginBottom: 8,
+      padding: 4,
+      borderRadius: 12,
+      backgroundColor: colors.surface,
+      borderWidth: 1,
+      borderColor: colors.border,
+    },
+    modeBtn: {
+      flex: 1,
+      paddingVertical: 8,
+      borderRadius: 8,
+      alignItems: "center",
+    },
+    modeBtnActive: {
+      backgroundColor: colors.primary,
+    },
+    modeBtnText: {
+      fontSize: 14,
+      fontWeight: "600",
+      color: colors.textMuted,
+    },
+    modeBtnTextActive: {
+      color: "#FFFFFF",
     },
   });
